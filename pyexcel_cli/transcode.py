@@ -38,6 +38,8 @@ SHEET_TIP = "Once specified, it will work on pyexcel Sheet."
 @click.option('--name-rows-by-column',
               default=None, type=int,
               help="use a column as row headers")
+@click.option('--csv-as-text', is_flag=True,
+              help="Read CSV fields without inferring numbers or dates.")
 @click.option('--csv-source-delimiter', default=None)
 @click.option('--csv-source-encoding', default=None)
 @click.option('--csv-source-lineterminator', default=None)
@@ -65,7 +67,7 @@ def transcode(source_file_type, output_file_type,
               csv_output_lineterminator, csv_output_quotechar,
               csv_output_escapechar, csv_output_quoting,
               csv_output_no_doublequote,
-              source, output):
+              source, output, csv_as_text=False):
     """
     Trancode an excel file from one format to another.
 
@@ -87,13 +89,16 @@ def transcode(source_file_type, output_file_type,
     else:
         params['dest_file_name'] = output
 
-    if source_file_type == 'csv' or source.endswith('csv'):
+    if source_file_type == 'csv' or source.lower().endswith('.csv'):
         csv_params = _make_csv_params(
             csv_source_lineterminator, csv_source_encoding,
             csv_source_delimiter, csv_source_quoting,
             csv_source_quotechar, csv_source_escapechar,
             csv_source_no_doublequote)
         params.update(csv_params)
+        if csv_as_text:
+            params.update(auto_detect_int=False, auto_detect_float=False,
+                          auto_detect_datetime=False)
 
     if output_file_type == 'csv' or output.endswith('csv'):
         csv_params = _make_csv_params(

@@ -70,6 +70,14 @@ Usage
 
 .. code-block:: bash
 
+   $ pyexcel transcode --csv-as-text records.csv records.xlsx
+
+Use ``--csv-as-text`` to keep numeric and date-like CSV fields as text.
+For example, ``3.000`` keeps its trailing zeros. This option applies to CSV
+input and does not change how spreadsheet date cells are displayed.
+
+.. code-block:: bash
+
    $ cd demo
    $ pyexcel view --in-browser --output-file-type sortable.html --sheet-index 0 https://github.com/pyexcel/excel2table/raw/master/sample/goog.ods
 
