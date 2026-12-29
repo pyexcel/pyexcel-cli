@@ -86,3 +86,26 @@ def test_nothing_do_do():
     Nothing to be merged""").strip('\n') + '\n'
     eq_(result.exit_code, 0)
     eq_(result.output, expected.format(os.sep))
+
+
+def test_merge_binary_stdout():
+    runner = CliRunner()
+    source = os.path.join("tests", "fixtures", "transcode_simple.csv")
+    skipped = os.path.join("tests", "fixtures", "nothing_is_excel",
+                           "test.no.excel")
+    result = runner.invoke(merge, ["--output-file-type", "xls",
+                                   skipped, source, "-"])
+    assert result.exit_code == 0, result.exception
+    assert result.stdout_bytes.startswith(b"\xd0\xcf\x11\xe0")
+    book = get_book(file_content=result.stdout_bytes, file_type="xls")
+    eq_(book[0].to_array(), [[1, 2, 3]])
+
+
+def test_no_workbook_on_stdout():
+    runner = CliRunner()
+    skipped = os.path.join("tests", "fixtures", "nothing_is_excel",
+                           "test.no.excel")
+    result = runner.invoke(merge, ["--output-file-type", "xls", skipped, "-"])
+    eq_(result.exit_code, 0)
+    eq_(result.stdout_bytes, b"")
+    assert "Nothing to be merged" in result.stderr

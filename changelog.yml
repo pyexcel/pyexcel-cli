@@ -1,5 +1,11 @@
 releases:
 - changes:
+  - action: updated
+    details:
+    - Write binary workbooks to stdout in merge and keep diagnostics on stderr when piping output.
+  date: tbd
+  version: unreleased
+- changes:
   - action: Added
     details:
     - 'To allow viewing csvtotable in browser and the syntax is:  pyexcel view --in-browser

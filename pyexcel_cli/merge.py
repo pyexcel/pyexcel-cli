@@ -7,14 +7,13 @@
 
 """
 import os
-import sys
 import glob
 import click
 from pyexcel.book import Book
 from pyexcel import get_book
 from pyexcel.exceptions import FileTypeNotSupported
 from pyexcel_cli._shared import (
-    _make_csv_params
+    _make_csv_params, get_output_stream
 )
 
 
@@ -69,18 +68,16 @@ def merge(output_file_type,
             merged_book += book
             if output != "-":
                 click.echo(".")
-        except FileTypeNotSupported:
-            # version pyexcel>=0.4.4
-            click.echo("Skipping %s" % afile)
-        except NotImplementedError:
-            click.echo("Skipping %s" % afile)
+        except (FileTypeNotSupported, NotImplementedError):
+            click.echo("Skipping %s" % afile, err=output == '-')
     if merged_book.number_of_sheets() > 0:
         if output == '-':
-            merged_book.save_to_memory(output_file_type, sys.stdout, **params)
+            stream = get_output_stream(output_file_type)
+            merged_book.save_to_memory(output_file_type, stream, **params)
         else:
             merged_book.save_as(output, **params)
     else:
-        click.echo("Nothing to be merged")
+        click.echo("Nothing to be merged", err=output == '-')
 
 
 def _join_the_list(file_list, dir_list, glob_list):
