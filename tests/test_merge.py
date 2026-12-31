@@ -1,4 +1,8 @@
 import os
+import subprocess
+import sys
+from unittest import skipUnless
+from importlib.util import find_spec
 from nose.tools import eq_
 from pyexcel_cli.merge import merge
 from click.testing import CliRunner
@@ -86,3 +90,34 @@ def test_nothing_do_do():
     Nothing to be merged""").strip('\n') + '\n'
     eq_(result.exit_code, 0)
     eq_(result.output, expected.format(os.sep))
+
+
+def _merge_stdout(*sources):
+    # Click 8.1 merges stderr into CliRunner stdout by default. Use real pipes.
+    command = [sys.executable, "-c", "from pyexcel_cli.merge import merge; "
+               "merge()", "--output-file-type", "xls"]
+    process = subprocess.Popen(command + list(sources) + ["-"],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    output, errors = process.communicate()
+    assert process.returncode == 0, errors
+    return output, errors
+
+
+@skipUnless(find_spec("pyexcel_xls"), "XLS round trip requires pyexcel-xls")
+def test_merge_binary_stdout():
+    source = os.path.join("tests", "fixtures", "transcode_simple.csv")
+    skipped = os.path.join("tests", "fixtures", "nothing_is_excel",
+                           "test.no.excel")
+    output, errors = _merge_stdout(skipped, source)
+    assert b"Skipping" in errors
+    assert output.startswith(bytes.fromhex("d0cf11e0"))
+    book = get_book(file_content=output, file_type="xls")
+    eq_(book[0].to_array(), [[1, 2, 3]])
+
+
+def test_no_workbook_on_stdout():
+    skipped = os.path.join("tests", "fixtures", "nothing_is_excel",
+                           "test.no.excel")
+    output, errors = _merge_stdout(skipped)
+    eq_(output, b"")
+    assert b"Nothing to be merged" in errors
