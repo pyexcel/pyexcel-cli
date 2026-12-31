@@ -119,3 +119,17 @@ def test_multiple_sheet_by_index():
     expected = ('{"Sheet 3": [{"O": 3, "P": 2, "Q": 1}, ' +
                 '{"O": 4, "P": 3, "Q": 2}]}')
     eq_(result.output, expected)
+
+
+def test_csv_as_text():
+    runner = CliRunner()
+    args = ['--source-file-type', 'csv', '--output-file-type', 'csv',
+            '--csv-output-lineterminator', '\n', '-', '-']
+    source = '12345678901234567890,3.000,1e3,2020-01-01\n'
+    for options in ([], ['--sheet-index', '0']):
+        result = runner.invoke(transcode, ['--csv-as-text'] + options + args,
+                               input=source)
+        eq_(result.exit_code, 0)
+        eq_(result.output, source)
+    default = runner.invoke(transcode, args, input='3.000\n')
+    eq_(default.output, '3.0\n')
